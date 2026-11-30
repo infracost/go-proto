@@ -11,6 +11,19 @@ const (
 	ChannelDirect
 	// ChannelProxy calls the model through a middleman: a cloud platform such
 	// as Bedrock, Vertex AI or Azure OpenAI, or a gateway such as OpenRouter
-	// or LiteLLM. The Client's Gateway names which one.
+	// or LiteLLM. The Client's Provider names which one.
 	ChannelProxy
 )
+
+// String returns the channel's name: "direct", "proxy", or "" for
+// ChannelUnknown and any value this version doesn't know.
+func (c Channel) String() string {
+	switch c {
+	case ChannelDirect:
+		return "direct"
+	case ChannelProxy:
+		return "proxy"
+	default:
+		return ""
+	}
+}

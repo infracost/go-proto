@@ -33,7 +33,7 @@ func modelCall(t *testing.T, id, addr, file string, line int64) code.ModelCall {
 	}
 }
 
-func TestLLMCallSitesFromProto(t *testing.T) {
+func TestCallSitesFromProto(t *testing.T) {
 	direct := modelCall(t, "call-direct", `model_call["app/main.py"]["Service.run"]["messages.create"][0]`, "app/main.py", 40)
 	direct.SDK = value.New("anthropic", 0, "", nil)
 	direct.Operation = value.New("messages.create", 0, "", nil)
@@ -95,20 +95,20 @@ func TestLLMCallSitesFromProto(t *testing.T) {
 	p, err := original.ToProto()
 	require.NoError(t, err)
 
-	sites, err := LLMCallSitesFromProto(p)
+	sites, err := CallSitesFromProto(p)
 	require.NoError(t, err)
 
 	assert.Equal(t, []code.CallSite{
 		{
-			Address:     `model_call["app/jobs.py"]["<module>"]["messages.create"][0]`,
-			Filename:    "app/jobs.py",
-			StartLine:   7,
-			Provider:    "anthropic",
-			Channel:     code.ChannelDirect,
-			ModelSource: "env:CHAT_MODEL",
-			// The flags say unresolved, whatever the source says.
+			Address:         `model_call["app/jobs.py"]["<module>"]["messages.create"][0]`,
+			Filename:        "app/jobs.py",
+			StartLine:       7,
+			Provider:        "anthropic",
+			Channel:         code.ChannelDirect,
+			ModelSource:     "env:CHAT_MODEL",
 			ModelExpression: `os.environ["CHAT_MODEL"]`,
-			Resolved:        false,
+			// The flags say unresolved, whatever the source says.
+			Resolved: false,
 		},
 		{
 			Address:   `model_call["app/legacy.py"]["<module>"]["chat.completions.create"][0]`,
@@ -160,14 +160,21 @@ func TestLLMCallSitesFromProto(t *testing.T) {
 	}, sites)
 }
 
-func TestLLMCallSitesFromProto_NoAISection(t *testing.T) {
-	sites, err := LLMCallSitesFromProto(&prototree.Tree{
+func TestCallSitesFromProto_NoAISection(t *testing.T) {
+	sites, err := CallSitesFromProto(&prototree.Tree{
 		Providers: map[string]*prototree.Provider{"aws": {}},
 	})
 	require.NoError(t, err)
 	assert.Nil(t, sites)
 
-	sites, err = LLMCallSitesFromProto(nil)
+	sites, err = CallSitesFromProto(nil)
+	require.NoError(t, err)
+	assert.Nil(t, sites)
+
+	// A tree built in Go code can hold a nil section.
+	sites, err = CallSitesFromProto(&prototree.Tree{
+		Providers: map[string]*prototree.Provider{"ai": nil},
+	})
 	require.NoError(t, err)
 	assert.Nil(t, sites)
 }

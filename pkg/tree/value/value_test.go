@@ -63,6 +63,17 @@ func TestIsDefault(t *testing.T) {
 	assert.False(t, v2.IsDefault())
 }
 
+// A value the parser never set has no proto. Policies call Field() to name
+// the attribute in failure messages, and WithValue calls it to build fixes,
+// so neither may panic on an unset value.
+func TestZeroValue_FieldAndWithValue(t *testing.T) {
+	var v Value[bool]
+	assert.Equal(t, "", v.Field())
+	assert.NotPanics(t, func() {
+		assert.True(t, v.WithValue(true).Value())
+	})
+}
+
 func TestIsDefault_ZeroValue(t *testing.T) {
 	var v Value[string]
 	assert.True(t, v.IsDefault())

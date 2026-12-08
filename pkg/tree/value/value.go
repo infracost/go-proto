@@ -47,7 +47,7 @@ func (v *Value[T]) IsDefaultOrEmpty() bool {
 }
 
 func (v *Value[T]) Field() string {
-	if v.proto.SourceFieldName == nil {
+	if v.proto == nil || v.proto.SourceFieldName == nil {
 		return ""
 	}
 	return *v.proto.SourceFieldName

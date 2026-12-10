@@ -284,6 +284,43 @@ func TestEvaluateAgainstResources_AnyRequirement(t *testing.T) {
 	})
 }
 
+func TestEvaluateAgainstResources_MissingMandatoryTagKeepsCustomMessage(t *testing.T) {
+	policy := &eventpb.TagPolicy{
+		Id:   "message-policy",
+		Name: "Message Policy",
+		Requirements: []*eventpb.TagPolicyRequirement{
+			{Key: "Any", Type: eventpb.TagPolicyRequirement_ANY, Mandatory: true, Message: "Any message"},
+			{Key: "List", Type: eventpb.TagPolicyRequirement_LIST, Mandatory: true, AllowedValues: []string{"foo"}, Message: "List message"},
+			{Key: "Regex", Type: eventpb.TagPolicyRequirement_REGEX, Mandatory: true, ValueRegex: "^[a-z]+$", Message: "Regex message"},
+			{Key: "NoMessage", Type: eventpb.TagPolicyRequirement_REGEX, Mandatory: true, ValueRegex: "^[a-z]+$"},
+		},
+	}
+	resources := []*provider.Resource{
+		mkResource("azurerm_storage_account.sa", "azurerm_storage_account", []*provider.Tag{
+			mkTag("Other", "x"),
+		}),
+	}
+
+	results := TagPolicies{policy}.EvaluateAgainstResources(resources, defaultProjectInfo())
+	require.Len(t, results, 1)
+	require.Len(t, results[0].FailingResources, 1)
+	failing := results[0].FailingResources[0]
+
+	assert.Equal(t, []string{"NoMessage"}, failing.MissingMandatoryTags)
+
+	byKey := map[string]InvalidTag{}
+	for _, it := range failing.InvalidTags {
+		byKey[it.Key] = it
+	}
+	require.Len(t, byKey, 3)
+	for key, msg := range map[string]string{"Any": "Any message", "List": "List message", "Regex": "Regex message"} {
+		assert.True(t, byKey[key].MissingMandatory, key)
+		assert.Equal(t, msg, byKey[key].Message, key)
+	}
+	assert.Equal(t, "^[a-z]+$", byKey["Regex"].ValidRegex)
+	assert.Empty(t, byKey["Any"].ValidRegex)
+}
+
 func TestEvaluateAgainstResources_NonTaggableResourcesSkipped(t *testing.T) {
 	policy := &eventpb.TagPolicy{
 		Id:   "env-policy",

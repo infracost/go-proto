@@ -308,11 +308,24 @@ func evaluateTagPolicyOnResource(resource tagCandidate, requirements []*event.Ta
 
 		// only report missing mandatory keys if there are no synthetic keys
 		if requirement.GetMandatory() && !tagExists && !hasSyntheticKeys {
-			if requirement.GetType() == event.TagPolicyRequirement_LIST {
+			switch {
+			case requirement.GetType() == event.TagPolicyRequirement_LIST:
 				invalid := createSimplifiedInvalidTagForList(requirement.GetKey(), "", requirement.GetAllowedValues(), false, requirement.GetMessage())
 				invalid.MissingMandatory = true
 				result.invalidTags = append(result.invalidTags, invalid)
-			} else {
+			case requirement.GetMessage() != "":
+				// A custom message is only carried on invalidTags, so a missing non-LIST tag
+				// that has one goes there too. Otherwise its message never reaches the PR comment.
+				invalid := InvalidTag{
+					Key:              requirement.GetKey(),
+					Message:          requirement.GetMessage(),
+					MissingMandatory: true,
+				}
+				if requirement.GetType() == event.TagPolicyRequirement_REGEX {
+					invalid.ValidRegex = requirement.GetValueRegex()
+				}
+				result.invalidTags = append(result.invalidTags, invalid)
+			default:
 				result.missingMandatoryTags = append(result.missingMandatoryTags, requirement.GetKey())
 			}
 		}

@@ -48,3 +48,22 @@ func TestPostProcess_LinksTablesAndCustomerManagedKeys(t *testing.T) {
 	assert.Same(t, &s.CustomerManagedKeys[0], s.Accounts[0].Relationships.CustomerManagedKey)
 	assert.True(t, s.Accounts[0].HasCustomerManagedKey())
 }
+
+func TestPostProcess_LinksTablesByAccountID(t *testing.T) {
+	s := &Storage{
+		Accounts: []Account{
+			{Resource: resource.Resource{ID: "acc-1"}, Name: value.New("one", 0, "", nil)},
+			{Resource: resource.Resource{ID: "acc-2"}, Name: value.New("two", 0, "", nil)},
+		},
+		Tables: []Table{
+			{StorageAccountID: value.New("acc-2", 0, "", nil)},
+			{StorageAccountID: value.New("missing", 0, "", nil), StorageAccountName: value.New("one", 0, "", nil)},
+			{},
+		},
+	}
+
+	s.PostProcess()
+	assert.Same(t, &s.Accounts[1], s.Tables[0].Relationships.Account)
+	assert.Same(t, &s.Accounts[0], s.Tables[1].Relationships.Account)
+	assert.Nil(t, s.Tables[2].Relationships.Account)
+}

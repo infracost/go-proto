@@ -62,12 +62,25 @@ func (s *Storage) PostProcess() {
 		}
 	}
 
-	for i, table := range s.Tables {
+	for i := range s.Tables {
+		s.Tables[i].Relationships.Account = s.tableAccount(&s.Tables[i])
+	}
+}
+
+func (s *Storage) tableAccount(t *Table) *Account {
+	if id := t.StorageAccountID.Value(); id != "" {
 		for j := range s.Accounts {
-			if table.StorageAccountName.Value() == s.Accounts[j].Name.Value() {
-				s.Tables[i].Relationships.Account = &s.Accounts[j]
-				break
+			if s.Accounts[j].ID == id {
+				return &s.Accounts[j]
 			}
 		}
 	}
+	if name := t.StorageAccountName.Value(); name != "" {
+		for j := range s.Accounts {
+			if s.Accounts[j].Name.Value() == name {
+				return &s.Accounts[j]
+			}
+		}
+	}
+	return nil
 }

@@ -28,3 +28,23 @@ func TestPostProcess_IsIdempotent(t *testing.T) {
 	assert.Equal(t, mp, s.Accounts[0].Relationships.ManagementPolicy)
 	assert.NotNil(t, mp)
 }
+
+func TestPostProcess_LinksTablesAndCustomerManagedKeys(t *testing.T) {
+	s := &Storage{
+		Accounts: []Account{
+			{Resource: resource.Resource{ID: "acc-1"}, Name: value.New("acc", 0, "", nil)},
+		},
+		Tables: []Table{
+			{StorageAccountName: value.New("acc", 0, "", nil)},
+		},
+		CustomerManagedKeys: []AccountCustomerManagedKey{
+			{StorageAccountID: value.New("acc-1", 0, "", nil)},
+		},
+	}
+
+	s.PostProcess()
+	s.PostProcess()
+	assert.Same(t, &s.Accounts[0], s.Tables[0].Relationships.Account)
+	assert.Same(t, &s.CustomerManagedKeys[0], s.Accounts[0].Relationships.CustomerManagedKey)
+	assert.True(t, s.Accounts[0].HasCustomerManagedKey())
+}
